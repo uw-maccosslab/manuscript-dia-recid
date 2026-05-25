@@ -1,0 +1,4 @@
+File.Name	Precursors.Identified	Proteins.Identified	Total.Quantity	MS1.Signal	MS2.Signal	FWHM.Scans	FWHM.RT	Median.Mass.Acc.MS1	Median.Mass.Acc.MS1.Corrected	Median.Mass.Acc.MS2	Median.Mass.Acc.MS2.Corrected	Normalisation.Instability	Median.RT.Prediction.Acc	Average.Peptide.Length	Average.Peptide.Charge	Average.Missed.Tryptic.Cleavages
+D:\Chromium\Ascend_Comparison\02_mzML\Asc_20260326_HCD_28CE_8Th_15k_42msIT_01.mzML	86017	6684	1.64627e+11	3074952877737	833548923854	2.572	0.162	2.22026	2.19151	3.30374	3.17369	0	0.0205029	13.881	2.42	0.275
+D:\Chromium\Ascend_Comparison\02_mzML\Asc_20260326_HCD_28CE_8Th_15k_42msIT_02.mzML	85421	6667	1.69616e+11	3156906054789	854751573330	2.566	0.161	2.26238	2.26006	3.34051	3.19335	0	0.0207155	13.868	2.418	0.276
+D:\Chromium\Ascend_Comparison\02_mzML\Asc_20260326_HCD_28CE_8Th_15k_42msIT_03.mzML	85569	6656	1.6843e+11	3134619844130	848340789897	2.578	0.162	2.264	2.14793	3.43458	3.23741	0	0.0257565	13.862	2.418	0.276
