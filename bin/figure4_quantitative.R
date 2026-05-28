@@ -630,13 +630,15 @@ make_figure4 <- function() {
       scale_x_discrete(expand = c(0.1, 0)) +
       scale_fill_manual(values = rep(plot_color, length(condition_levels))) +
       scale_color_manual(values = rep(plot_color, length(condition_levels))) +
-      labs(title = title_text, x = "% Unlabeled HeLa", y = expression("Log"[2]~"(A/A"[100]~")")) +
+      labs(title = title_text, x = "% Unlabeled HeLa", y = "log2(A/A100)") +
       theme_classic() +
       theme(
         text = element_text(size = 12),
         axis.title = element_text(size = 13, face = "bold"),
         axis.text = element_text(size = 11),
         axis.text.x = element_text(size = 11, face = "bold"),
+        axis.line = element_line(color = "black", linewidth = 0.6),
+        axis.ticks = element_line(color = "black", linewidth = 0.6),
         legend.title = element_text(size = 11),
         legend.text = element_text(size = 11),
         strip.text = element_text(size = 11),
