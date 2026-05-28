@@ -380,7 +380,7 @@ plot_histogram <- function(comparison_label, panel_tag = NULL) {
     labs(
       tag = panel_tag,
       title = comparison_label,
-      x = "Spearman rho across NCI7 samples",
+      x = "Spearman rho across NCI samples",
       y = "Proteins"
     ) +
     theme_bw(base_size = 11) +
