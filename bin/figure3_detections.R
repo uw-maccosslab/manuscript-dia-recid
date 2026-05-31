@@ -783,7 +783,7 @@ avp_gain_plot <- ggplot(avp_gain_summary, aes(x = Metric_Short, y = Percent_Gain
     expand = expansion(mult = c(0, 0.04))
   ) +
   guides(fill = "none") +
-  labs(x = NULL, y = "Apex vs\nAscend improvement (%)", title = NULL) +
+  labs(x = NULL, y = "Apex vs Ascend\nimprovement %", title = NULL) +
   figure_theme +
   theme(
     axis.text.x = element_text(size = 11, face = "bold", margin = margin(t = 2, b = 8)),

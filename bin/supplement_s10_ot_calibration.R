@@ -174,6 +174,7 @@ plot_calibration_regression <- function(regression_df, instrument, x_limits, y_l
       axis.title.y = element_text(margin = margin(r = 8)),
       axis.text = element_text(size = 12, color = "black"),
       panel.grid.minor = element_blank(),
+      plot.margin = margin(5.5, 18, 5.5, 5.5),
       legend.position = "none"
     )
 }
