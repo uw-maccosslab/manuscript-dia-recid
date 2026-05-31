@@ -492,7 +492,7 @@ make_detection_bar_plot <- function(
           data = annotate_groups,
           aes(x = x, y = -Inf, label = label),
           inherit.aes = FALSE,
-          vjust = 3.15,
+          vjust = 3.05,
           fontface = "bold",
           size = 4,
           color = "grey15"
@@ -571,9 +571,9 @@ avp_summary <- mean_sd_summary(
 
 avp_x_labels <- c(
   "Ascend - HCD" = "Ascend",
-  "Prototype - HCD" = "Prototype",
+  "Prototype - HCD" = "Apex",
   "Ascend - reCID" = "Ascend",
-  "Prototype - reCID" = "Prototype"
+  "Prototype - reCID" = "Apex"
 )
 
 carafe_library_plot <- make_detection_bar_plot(
@@ -715,6 +715,7 @@ make_avp_carafe_count_panel <- function(metric_name, panel_title, y_label, y_low
       labels = fill_labels[c("HCD", "reCID")],
       name = NULL
     ) +
+    scale_x_discrete(labels = c("Ascend" = "Ascend", "Prototype" = "Apex")) +
     scale_y_continuous(
       labels = scales::comma,
       limits = c(y_lower, y_upper),
@@ -730,9 +731,10 @@ make_avp_carafe_count_panel <- function(metric_name, panel_title, y_label, y_low
       panel.grid.major.y = element_line(color = "grey90", linewidth = 0.35, linetype = "dashed"),
       legend.key.size = unit(0.45, "cm"),
       legend.text = element_text(size = 9),
-      legend.margin = margin(0, 0, 0, 0),
-      legend.box.margin = margin(0, 0, 0, 0)
-    )
+        legend.margin = margin(0, 0, 0, 0),
+        legend.box.margin = margin(0, 0, 0, 0),
+        plot.margin = margin(5, 8, 18, 5, "pt")
+      )
 
 }
 
@@ -781,7 +783,7 @@ avp_gain_plot <- ggplot(avp_gain_summary, aes(x = Metric_Short, y = Percent_Gain
     expand = expansion(mult = c(0, 0.04))
   ) +
   guides(fill = "none") +
-  labs(x = NULL, y = "Prototype vs Ascend\nimprovement (%)", title = NULL) +
+  labs(x = NULL, y = "Apex vs\nAscend improvement (%)", title = NULL) +
   figure_theme +
   theme(
     axis.text.x = element_text(size = 11, face = "bold", margin = margin(t = 2, b = 8)),
@@ -1039,8 +1041,8 @@ upset_set_table <- tribble(
   ~Set, ~Safe_Set, ~File,
   "Ascend HCD", "Ascend_HCD", "Asc_HCD_DIA_Upset.csv",
   "Ascend reCID", "Ascend_reCID", "Asc_reCID_DIA_Upset.csv",
-  "Prototype HCD", "Prototype_HCD", "Proto_HCD_DIA_Upset.csv",
-  "Prototype reCID", "Prototype_reCID", "Proto_reCID_DIA_Upset.csv"
+  "Apex HCD", "Prototype_HCD", "Proto_HCD_DIA_Upset.csv",
+  "Apex reCID", "Prototype_reCID", "Proto_reCID_DIA_Upset.csv"
 )
 
 upset_theme <- theme_bw(base_size = 12) +
@@ -1385,14 +1387,14 @@ make_rank_panel <- function(
 
   ggplot(panel_data, aes(x = Rank, y = Log2_Mean_Normalized_Area)) +
     geom_line(
-      aes(color = "Prototype detections"),
+      aes(color = "Apex detections"),
       linewidth = 2.4,
       lineend = "round",
       show.legend = show_legend
     ) +
     geom_point(
       data = filter(panel_data, Prototype_Only),
-      aes(color = "Detected only in Prototype"),
+      aes(color = "Detected only in Apex"),
       alpha = prototype_only_alpha,
       size = 0.35,
       show.legend = show_legend
@@ -1401,10 +1403,10 @@ make_rank_panel <- function(
     scale_y_continuous(labels = label_number(accuracy = 1)) +
     scale_color_manual(
       values = c(
-        "Prototype detections" = "black",
-        "Detected only in Prototype" = "#E36A5C"
+        "Apex detections" = "black",
+        "Detected only in Apex" = "#E36A5C"
       ),
-      breaks = c("Prototype detections", "Detected only in Prototype"),
+      breaks = c("Apex detections", "Detected only in Apex"),
       name = NULL
     ) +
     labs(
@@ -1478,9 +1480,9 @@ make_rank_side_by_side <- function(rank_data, counts_data, feature_label, panel_
   if (feature_label == "Protein") {
     rank_legend <- ggplot() +
       annotate("segment", x = 0.16, xend = 0.23, y = 0.5, yend = 0.5, linewidth = 1.6, lineend = "round") +
-      annotate("text", x = 0.255, y = 0.5, label = "Prototype detections", hjust = 0, size = 3.1) +
+      annotate("text", x = 0.255, y = 0.5, label = "Apex detections", hjust = 0, size = 3.1) +
       annotate("point", x = 0.59, y = 0.5, color = "#E36A5C", size = 2.8) +
-      annotate("text", x = 0.62, y = 0.5, label = "Detected only in Prototype", hjust = 0, size = 3.1) +
+      annotate("text", x = 0.62, y = 0.5, label = "Detected only in Apex", hjust = 0, size = 3.1) +
       xlim(0, 1) +
       ylim(0, 1) +
       theme_void() +

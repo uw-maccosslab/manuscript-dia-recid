@@ -21,6 +21,7 @@ script_dir <- if (length(script_file) > 0) dirname(normalizePath(script_file[1])
 data_root_env <- Sys.getenv("CHROMIUM_DATA_ROOT", unset = NA_character_)
 data_root <- if (!is.na(data_root_env)) normalizePath(data_root_env, mustWork = TRUE) else normalizePath(file.path(script_dir, ".."), mustWork = TRUE)
 data_dir <- file.path(data_root, "data", "Skyline_Exports", "NCI7")
+detection_dir <- file.path(data_root, "data", "Detections", "NCI7")
 derived_dir <- file.path(data_root, "data", "derived", "NCI7", "new_analysis")
 output_dir <- file.path(data_root, "figures")
 png_dir <- file.path(output_dir, "png")
@@ -34,6 +35,18 @@ cell_line_order <- c("NCI7", "NCI4", "RPMI 8226", "H226", "COLO205", "CCRF-CEM",
 method_order <- c("Prototype HCD", "Prototype reCID", "Astral Zoom HCD")
 area_column_pattern <- "( Sum)? Normalized Area$"
 min_cell_lines <- 9
+
+method_display_labels <- c(
+  "Prototype HCD" = "Apex HCD",
+  "Prototype reCID" = "Apex reCID",
+  "Astral Zoom HCD" = "Orbitrap Astral Zoom HCD"
+)
+
+method_title_labels <- c(
+  "Prototype HCD" = "Apex HCD",
+  "Prototype reCID" = "Apex reCID",
+  "Astral Zoom HCD" = "Orbitrap Astral Zoom HCD"
+)
 
 method_colors <- c(
   "Prototype HCD" = "#3b6ea5",
@@ -59,12 +72,27 @@ comparison_order <- tibble(
   Method_Y = c("Prototype reCID", "Astral Zoom HCD", "Astral Zoom HCD")
 )
 
+comparison_display_labels <- c(
+  "Prototype HCD vs reCID" = "Apex HCD vs reCID",
+  "Prototype HCD vs Astral Zoom HCD" = "Apex HCD vs\nOrbitrap Astral Zoom HCD",
+  "Prototype reCID vs Astral Zoom HCD" = "Apex reCID vs\nOrbitrap Astral Zoom HCD"
+)
+
 method_files <- tibble(
   Method = method_order,
   File = c(
     "HCD_NCI7_full_protein_abundance.csv",
     "reCID_NCI7_full_protein_abundance.csv",
     "AstralZoomHCD_NCI7_full_protein_abundance.csv"
+  )
+)
+
+detection_stats_files <- tibble(
+  Method = method_order,
+  File = c(
+    "report-HCD-NCI7.stats.tsv",
+    "report-reCID-NCI7.stats.tsv",
+    "report-NCI7-Zoom.stats.tsv"
   )
 )
 
@@ -80,6 +108,49 @@ parse_cell_line <- function(sample_id) {
     "NCI7pool" = "NCI7",
     .default = parsed
   )
+}
+
+parse_stats_sample <- function(file_name) {
+  sub("^.*[\\\\/]", "", file_name)
+}
+
+parse_stats_cell_line <- function(sample_id) {
+  parsed <- sub("^.*_NCI7_(HCD|reCID)_([^_]+)_\\d+\\.mzML$", "\\2", sample_id)
+  recode(
+    parsed,
+    "NCIH23" = "H23",
+    "NCIH226" = "H226",
+    "CCRFCEM" = "CCRF-CEM",
+    "RPMI8226" = "RPMI 8226",
+    "NCI4pool" = "NCI4",
+    "NCI7pool" = "NCI7",
+    .default = parsed
+  )
+}
+
+parse_stats_replicate <- function(sample_id) {
+  sub("^.*_([0-9]+)\\.mzML$", "\\1", sample_id)
+}
+
+read_detection_stats <- function(method, filepath) {
+  if (!file.exists(filepath)) {
+    stop("Missing detection stats file: ", filepath, call. = FALSE)
+  }
+
+  read_tsv(filepath, show_col_types = FALSE) %>%
+    transmute(
+      Method = method,
+      Sample_ID = parse_stats_sample(File.Name),
+      Cell_Line = parse_stats_cell_line(Sample_ID),
+      Replicate = parse_stats_replicate(Sample_ID),
+      Proteins_Detected = suppressWarnings(as.numeric(Proteins.Identified))
+    ) %>%
+    filter(Cell_Line %in% cell_line_order, is.finite(Proteins_Detected)) %>%
+    mutate(
+      Method = factor(Method, levels = method_order),
+      Cell_Line = factor(Cell_Line, levels = cell_line_order),
+      Replicate = factor(Replicate)
+    )
 }
 
 read_protein_long <- function(method, filepath) {
@@ -115,9 +186,12 @@ protein_long <- method_files %>%
   select(Data) %>%
   unnest(Data)
 
-protein_detections <- protein_long %>%
-  group_by(Method, Cell_Line, Replicate, Sample_ID) %>%
-  summarize(Proteins_Detected = sum(is.finite(Abundance) & Abundance > 0), .groups = "drop")
+protein_detections <- detection_stats_files %>%
+  rowwise() %>%
+  mutate(Data = list(read_detection_stats(Method, file.path(detection_dir, File)))) %>%
+  ungroup() %>%
+  select(Data) %>%
+  unnest(Data)
 
 write_csv(protein_detections, file.path(derived_dir, "nci7_main_figure_protein_detections.csv"))
 
@@ -137,15 +211,15 @@ panel_a <- ggplot(protein_detections, aes(x = Cell_Line, y = Proteins_Detected, 
     alpha = 0.85,
     show.legend = FALSE
   ) +
-  scale_fill_manual(values = method_colors) +
-  scale_color_manual(values = method_colors) +
+  scale_fill_manual(values = method_colors, labels = method_display_labels) +
+  scale_color_manual(values = method_colors, labels = method_display_labels) +
   scale_x_discrete(limits = rev(cell_line_order)) +
   scale_y_continuous(
-    breaks = seq(6000, 11000, by = 1000),
+    breaks = seq(5000, 10000, by = 1000),
     labels = comma,
     expand = expansion(mult = c(0, 0.02))
   ) +
-  coord_cartesian(ylim = c(6000, 11000)) +
+  coord_cartesian(ylim = c(5000, 10000)) +
   labs(
     tag = "A",
     x = NULL,
@@ -240,7 +314,7 @@ plot_pca <- function(method_label, panel_tag = NULL) {
     scale_y_continuous(expand = expansion(mult = 0.14)) +
     labs(
       tag = panel_tag,
-      title = method_label,
+      title = method_title_labels[[method_label]],
       x = x_label,
       y = y_label,
       fill = "Cell line"
@@ -379,7 +453,7 @@ plot_histogram <- function(comparison_label, panel_tag = NULL) {
     ) +
     labs(
       tag = panel_tag,
-      title = comparison_label,
+      title = comparison_display_labels[[comparison_label]],
       x = "Spearman rho across NCI samples",
       y = "Proteins"
     ) +
@@ -387,7 +461,7 @@ plot_histogram <- function(comparison_label, panel_tag = NULL) {
     theme(
       plot.tag = element_text(face = "bold", size = 18),
       plot.tag.position = c(0.01, 1.03),
-      plot.title = element_text(face = "bold", hjust = 0.5, size = 11.5),
+      plot.title = element_text(face = "bold", hjust = 0.5, size = 12, lineheight = 0.95),
       axis.title = element_text(face = "bold", size = 11),
       axis.text = element_text(color = "black"),
       panel.grid.major = element_line(linetype = "dashed", color = "grey88"),
@@ -403,18 +477,18 @@ panel_d <- wrap_plots(
 )
 
 combined_figure <- panel_a / plot_spacer() / panel_b / plot_spacer() / panel_d +
-  plot_layout(heights = c(0.8, 0.22, 1.55, 0.22, 1.21)) &
+  plot_layout(heights = c(0.95, 0.18, 1.55, 0.22, 1.21)) &
   theme(plot.margin = margin(6, 8, 6, 8))
 
 ggsave(
-  file.path(pdf_dir, "Figure_5_nci7_protein_method_comparison.pdf"),
+  file.path(pdf_dir, "Figure_6_nci7_protein_method_comparison.pdf"),
   combined_figure,
   width = 12,
   height = 9,
   dpi = 700
 )
 ggsave(
-  file.path(png_dir, "Figure_5_nci7_protein_method_comparison.png"),
+  file.path(png_dir, "Figure_6_nci7_protein_method_comparison.png"),
   combined_figure,
   width = 12,
   height = 9,

@@ -17,6 +17,7 @@ script_dir <- dirname(script_path)
 data_root_env <- Sys.getenv("CHROMIUM_DATA_ROOT", unset = NA_character_)
 data_root <- if (!is.na(data_root_env)) normalizePath(data_root_env, mustWork = TRUE) else normalizePath(file.path(script_dir, ".."), mustWork = TRUE)
 data_dir <- file.path(data_root, "data", "AcquisitionRate", "03_analysis")
+quantitative_data_dir <- file.path(data_root, "data", "Quantitative")
 derived_dir <- file.path(data_root, "data", "derived", "acquisition_rate")
 figures_dir <- file.path(data_root, "figures")
 png_dir <- file.path(figures_dir, "png")
@@ -41,9 +42,14 @@ fragment_palette <- c(
   "reCID" = "#A94F45"
 )
 
+instrument_palette <- c(
+  "Ascend" = "#4E9275",
+  "Chromium" = "#7A6AAE"
+)
+
 instrument_labels <- c(
   "Ascend" = "Ascend",
-  "Chromium" = "Prototype"
+  "Chromium" = "Apex"
 )
 
 resolution_levels <- c("3,250", "5,400", "7,500", "15,000", "30,000")
@@ -120,18 +126,28 @@ build_15k_rate_plot <- function(df) {
     ) +
     scale_linewidth_manual(values = c("Ascend" = 1.5, "Chromium" = 1.7), guide = "none") +
     guides(
-      linetype = guide_legend(order = 1, override.aes = list(linewidth = 1.5)),
-      color = guide_legend(order = 2, override.aes = list(linewidth = 1.5))
+      linetype = guide_legend(order = 1, nrow = 1, override.aes = list(linewidth = 1.5)),
+      color = guide_legend(order = 2, nrow = 1, override.aes = list(linewidth = 1.5))
     ) +
     labs(
       x = "Injection time (ms)",
       y = "Acquisition rate (Hz)"
     ) +
+    scale_y_continuous(
+      breaks = seq(10, 30, by = 5),
+      expand = expansion(mult = c(0.02, 0))
+    ) +
+    coord_cartesian(ylim = c(9, 30)) +
     theme_acquisition(base_size = 15) +
     theme(
       legend.position = "bottom",
-      legend.box = "horizontal",
-      legend.key.width = unit(1.5, "cm")
+      legend.box = "vertical",
+      legend.margin = margin(0, 0, 0, 0),
+      legend.spacing.y = unit(0.02, "cm"),
+      legend.title = element_text(size = 11, face = "bold"),
+      legend.text = element_text(size = 10.5),
+      legend.key.width = unit(0.9, "cm"),
+      legend.key.height = unit(0.35, "cm")
     )
 }
 
@@ -196,7 +212,7 @@ build_injection_gain_plot <- function(df, target_rate_hz = 19) {
     scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
     labs(
       x = "Fragmentation mode",
-      y = "Injection-time gain (ms)\nPrototype - Ascend"
+      y = "Injection-time gain (ms)\nApex - Ascend"
     ) +
     theme_acquisition(base_size = 15) +
     theme(
@@ -205,26 +221,73 @@ build_injection_gain_plot <- function(df, target_rate_hz = 19) {
     )
 }
 
-build_combined_15k_figure <- function(rate_plot, gain_plot) {
+read_injection_time_data <- function() {
+  injection_time_file <- file.path(quantitative_data_dir, "ascend_chromium_ms2_injection_times.csv")
+  if (!file.exists(injection_time_file)) {
+    stop("Missing cached injection-time table: ", injection_time_file, call. = FALSE)
+  }
+
+  read_csv(injection_time_file, show_col_types = FALSE) %>%
+    filter(is.finite(Injection_Time_ms), Injection_Time_ms > 0) %>%
+    mutate(
+      Instrument = factor(Instrument, levels = c("Ascend", "Chromium")),
+      Frag_Mode = factor(Frag_Mode, levels = c("HCD", "reCID"))
+    )
+}
+
+build_injection_time_histogram_plot <- function(injection_times) {
+  ggplot(injection_times, aes(x = Injection_Time_ms, fill = Instrument, color = Instrument)) +
+    geom_histogram(
+      aes(y = after_stat(ifelse(count > 0, count, NA_real_))),
+      binwidth = 1,
+      boundary = 0,
+      position = "identity",
+      alpha = 0.3,
+      linewidth = 0.25,
+      na.rm = TRUE
+    ) +
+    facet_grid(Frag_Mode ~ .) +
+    coord_cartesian(xlim = c(0, 55), clip = "off") +
+    scale_x_continuous(breaks = seq(0, 50, by = 10), expand = expansion(mult = c(0, 0.02))) +
+    scale_y_log10(
+      breaks = 10^(0:5),
+      labels = trans_format("log10", math_format(10^.x)),
+      expand = expansion(mult = c(0, 0.06))
+    ) +
+    scale_fill_manual(values = instrument_palette, breaks = c("Ascend", "Chromium"), labels = instrument_labels, name = "Instrument") +
+    scale_color_manual(values = instrument_palette, guide = "none") +
+    labs(
+      x = "Injection time (ms)",
+      y = "MS2 spectra count",
+      fill = "Instrument",
+      color = NULL
+    ) +
+    theme_acquisition(base_size = 15) +
+    theme(
+      panel.grid.major.x = element_line(color = "grey92", linewidth = 0.3),
+      panel.grid.major.y = element_line(color = "grey90", linewidth = 0.3),
+      axis.text.x = element_text(size = 12, color = "black"),
+      strip.text = element_text(size = 13, face = "bold"),
+      legend.position = "bottom",
+      legend.title = element_text(size = 11, face = "bold"),
+      legend.text = element_text(size = 10.5),
+      legend.key.width = unit(0.8, "cm"),
+      legend.key.height = unit(0.35, "cm"),
+      legend.margin = margin(0, 0, 0, 0)
+    )
+}
+
+build_combined_15k_figure <- function(rate_plot, injection_time_plot) {
   rate_panel <- rate_plot +
     theme(plot.margin = margin(8, 8, 8, 12))
 
-  gain_panel <- gain_plot +
+  injection_time_panel <- injection_time_plot +
     theme(plot.margin = margin(8, 12, 8, 8))
 
-  (rate_panel | gain_panel) +
-    plot_layout(widths = c(1, 1), guides = "collect") +
+  (rate_panel | injection_time_panel) +
+    plot_layout(widths = c(1, 1), guides = "keep") +
     plot_annotation(tag_levels = "A") &
     theme(
-      legend.position = "bottom",
-      legend.box = "horizontal",
-      legend.box.just = "center",
-      legend.margin = margin(2, 4, 2, 4),
-      legend.spacing.x = unit(0.4, "cm"),
-      legend.title = element_text(size = 12, face = "bold"),
-      legend.text = element_text(size = 11),
-      legend.key.width = unit(1.0, "cm"),
-      legend.key.height = unit(0.45, "cm"),
       plot.tag = element_text(face = "bold", size = 20)
     )
 }
@@ -256,7 +319,12 @@ build_resolving_power_plot <- function(df) {
       )
   ) %>%
     arrange(instrument, frag_label, resolution_draw_order, injection_ms) %>%
-    mutate(instrument_label = recode(as.character(instrument), "Chromium" = "Prototype"))
+    mutate(
+      instrument_label = factor(
+        recode(as.character(instrument), "Ascend" = "Ascend", "Chromium" = "Apex"),
+        levels = c("Ascend", "Apex")
+      )
+    )
 
   axis_cap <- bind_rows(
     plot_df %>%
@@ -329,10 +397,11 @@ build_resolving_power_plot <- function(df) {
 }
 
 acquisition_df <- read_acquisition_data(input_file)
+injection_time_df <- read_injection_time_data()
 
 rate_15k_plot <- build_15k_rate_plot(acquisition_df)
-gain_plot <- build_injection_gain_plot(acquisition_df)
-combined_15k_plot <- build_combined_15k_figure(rate_15k_plot, gain_plot)
+injection_time_plot <- build_injection_time_histogram_plot(injection_time_df)
+combined_15k_plot <- build_combined_15k_figure(rate_15k_plot, injection_time_plot)
 resolving_power_plot <- build_resolving_power_plot(acquisition_df)
 
 ggsave(file.path(png_dir, "Figure_2_acquisition_rate_injection_time.png"), combined_15k_plot, width = 8, height = 5, dpi = 300, bg = "white")

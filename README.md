@@ -17,8 +17,9 @@ The generated outputs follow the current manuscript figure order:
 
 - `Figure_2_acquisition_rate_injection_time`
 - `Figure_3_carafe_library_detections`
-- `Figure_4_quantitative_comparison`
-- `Figure_5_nci7_protein_method_comparison`
+- `Figure_4_transition_fragment_metrics`
+- `Figure_5_quantitative_comparison`
+- `Figure_6_nci7_protein_method_comparison`
 - `Figure_S1_acquisition_rate_resolving_power`
 - `Figure_S2_ce_optimization_detections`
 - `Figure_S3_prototype_detection_improvement`
@@ -26,10 +27,8 @@ The generated outputs follow the current manuscript figure order:
 - `Figure_S5_prototype_rank_abundance`
 - `Figure_S6_staggered_dia_detections`
 - `Figure_S7_ms2_centroids_per_spectrum`
-- `Figure_S8_transition_counts_by_ion_type`
-- `Figure_S9_fragment_mz_density`
-- `Figure_S10_ot_calibration_linear_regression`
-- `Figure_S11_ms2_acquisition_metrics`
+- `Figure_S8_ot_calibration_linear_regression`
+- `Figure_S9_ms2_acquisition_metrics`
 
 Figure 1 is a schematic in the manuscript draft and is not currently generated
 from an R script in this data folder.

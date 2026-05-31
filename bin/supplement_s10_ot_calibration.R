@@ -237,7 +237,7 @@ y_limits <- expand_range(regression_data$sigma_T_sq)
 regression_plots <- lapply(c("Ascend", "Prototype"), function(instrument) {
   plot_calibration_regression(
     regression_data %>% filter(instrument == !!instrument),
-    instrument = instrument,
+    instrument = if (instrument == "Prototype") "Apex" else instrument,
     x_limits = x_limits,
     y_limits = y_limits
   )
@@ -246,14 +246,14 @@ regression_plots <- lapply(c("Ascend", "Prototype"), function(instrument) {
 combined_plot <- wrap_plots(regression_plots, ncol = 2)
 
 ggsave(
-  file.path(pdf_dir, "Figure_S10_ot_calibration_linear_regression.pdf"),
+  file.path(pdf_dir, "Figure_S8_ot_calibration_linear_regression.pdf"),
   combined_plot,
   width = 10,
   height = 5.2,
   dpi = 700
 )
 ggsave(
-  file.path(png_dir, "Figure_S10_ot_calibration_linear_regression.png"),
+  file.path(png_dir, "Figure_S8_ot_calibration_linear_regression.png"),
   combined_plot,
   width = 10,
   height = 5.2,

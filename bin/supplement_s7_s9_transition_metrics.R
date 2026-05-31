@@ -1,8 +1,8 @@
 #!/usr/bin/env -S Rscript --vanilla
 
 # Final mechanism figures.
-# Generates the Prototype transition-count, fragment m/z, and centroids per MS2
-# spectrum figures.
+# Generates the main transition-count/fragment m/z figure and the centroids
+# per MS2 spectrum supplementary figure.
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -198,71 +198,74 @@ make_fragment_mz_density_panel <- function(density_data, ion_group, title = NULL
     mechanism_theme
 }
 
-transition_count_plot <- make_transition_count_panel(
+transition_y_plot <- make_transition_count_panel(
   count_data,
   "y",
   title = "y-ions",
   y_label = "Number of precursors",
   x_label = "Number of transitions"
-) +
-  make_transition_count_panel(
-    count_data,
-    "b",
-    title = "b-ions",
-    x_label = "Number of transitions"
-  ) +
+)
+
+transition_b_plot <- make_transition_count_panel(
+  count_data,
+  "b",
+  title = "b-ions",
+  x_label = "Number of transitions"
+)
+
+transition_count_plot <- transition_y_plot + transition_b_plot +
   plot_layout(nrow = 1, guides = "collect") &
   theme(
     legend.position = "bottom",
     plot.margin = margin(t = 8, r = 4, b = 4, l = 4)
   )
 
-fragment_mz_plot <- make_fragment_mz_density_panel(
+fragment_y_plot <- make_fragment_mz_density_panel(
   fragment_mz_values,
   "y-ions",
   title = "y-ions",
   y_label = "Relative density",
   x_label = "Fragment m/z"
-) +
-  make_fragment_mz_density_panel(
-    fragment_mz_values,
-    "b-ions",
-    title = "b-ions",
-    x_label = "Fragment m/z"
-  ) +
+)
+
+fragment_b_plot <- make_fragment_mz_density_panel(
+  fragment_mz_values,
+  "b-ions",
+  title = "b-ions",
+  x_label = "Fragment m/z"
+)
+
+fragment_mz_plot <- fragment_y_plot + fragment_b_plot +
   plot_layout(nrow = 1, guides = "collect") &
   theme(
     legend.position = "bottom",
     plot.margin = margin(t = 8, r = 4, b = 4, l = 4)
   )
 
-ggsave(
-  file.path(pdf_dir, "Figure_S8_transition_counts_by_ion_type.pdf"),
-  transition_count_plot,
-  width = 8.6,
-  height = 3.2,
-  device = cairo_pdf
-)
-ggsave(
-  file.path(png_dir, "Figure_S8_transition_counts_by_ion_type.png"),
-  transition_count_plot,
-  width = 8.6,
-  height = 3.2,
-  dpi = 350
-)
+transition_fragment_plot <- (
+  (transition_y_plot | transition_b_plot) /
+    ((fragment_y_plot + guides(color = "none")) | (fragment_b_plot + guides(color = "none")))
+) +
+  plot_layout(heights = c(1, 1), guides = "collect") +
+  plot_annotation(tag_levels = "A") &
+  theme(
+    legend.position = "bottom",
+    plot.tag = element_text(face = "bold", size = 15),
+    plot.background = element_rect(fill = "white", color = NA)
+  )
 
 ggsave(
-  file.path(pdf_dir, "Figure_S9_fragment_mz_density.pdf"),
-  fragment_mz_plot,
+  file.path(pdf_dir, "Figure_4_transition_fragment_metrics.pdf"),
+  transition_fragment_plot,
   width = 8.6,
-  height = 3.2,
+  height = 6.2,
   device = cairo_pdf
 )
 ggsave(
-  file.path(png_dir, "Figure_S9_fragment_mz_density.png"),
-  fragment_mz_plot,
+  file.path(png_dir, "Figure_4_transition_fragment_metrics.png"),
+  transition_fragment_plot,
   width = 8.6,
-  height = 3.2,
+  height = 6.2,
   dpi = 350
 )
 
@@ -292,6 +295,7 @@ centroid_plot <- ggplot(centroid_counts, aes(x = Instrument, y = Centroids_Per_S
     show.legend = FALSE
   ) +
   scale_y_continuous(labels = comma, expand = expansion(mult = c(0.02, 0.18))) +
+  scale_x_discrete(labels = c("Ascend" = "Ascend", "Prototype" = "Apex")) +
   scale_fill_manual(values = fragment_palette) +
   labs(x = NULL, y = "Centroids per MS2 spectrum") +
   centroid_theme

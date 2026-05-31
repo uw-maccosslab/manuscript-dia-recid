@@ -2,8 +2,8 @@
 
 # Quantitative figure generation.
 # Outputs:
-#   data/figures/Figure_4_quantitative_comparison.{png,pdf}
-#   data/figures/Figure_S11_ms2_acquisition_metrics.{png,pdf}
+#   data/figures/Figure_5_quantitative_comparison.{png,pdf}
+#   data/figures/Figure_S9_ms2_acquisition_metrics.{png,pdf}
 
 suppressPackageStartupMessages({
   library(dplyr)
@@ -34,7 +34,6 @@ data_root_env <- Sys.getenv("CHROMIUM_DATA_ROOT", unset = NA_character_)
 data_root <- if (!is.na(data_root_env)) normalizePath(data_root_env, mustWork = TRUE) else normalizePath(file.path(script_dir, ".."), mustWork = TRUE)
 skyline_dir <- file.path(data_root, "data", "Skyline_Exports", "AscendvPrototype")
 mmcc_dir <- file.path(data_root, "data", "Skyline_Exports", "MMCC")
-quantitative_data_dir <- file.path(data_root, "data", "Quantitative")
 figure_dir <- file.path(data_root, "figures")
 png_dir <- file.path(figure_dir, "png")
 pdf_dir <- file.path(figure_dir, "pdf")
@@ -54,7 +53,7 @@ instrument_palette <- c(
 
 instrument_display_labels <- c(
   "Ascend" = "Ascend",
-  "Chromium" = "Prototype"
+  "Chromium" = "Apex"
 )
 
 condition_table <- tribble(
@@ -677,8 +676,8 @@ make_figure4 <- function() {
       plot.background = element_rect(fill = "white", color = NA)
     )
 
-  ggsave(file.path(png_dir, "Figure_4_quantitative_comparison.png"), figure4, width = 9.6, height = 7.4, dpi = 300, bg = "white")
-  ggsave(file.path(pdf_dir, "Figure_4_quantitative_comparison.pdf"), figure4, width = 9.6, height = 7.4, bg = "white")
+  ggsave(file.path(png_dir, "Figure_5_quantitative_comparison.png"), figure4, width = 9.6, height = 7.4, dpi = 300, bg = "white")
+  ggsave(file.path(pdf_dir, "Figure_5_quantitative_comparison.pdf"), figure4, width = 9.6, height = 7.4, bg = "white")
   invisible(figure4)
 }
 
@@ -755,62 +754,6 @@ make_acquisition_control_supplement <- function() {
       legend.box.margin = margin(0, 0, 0, 0)
     )
 
-  injection_time_cache <- file.path(quantitative_data_dir, "ascend_chromium_ms2_injection_times.csv")
-  if (!file.exists(injection_time_cache)) {
-    stop("Missing cached injection-time table: ", injection_time_cache, call. = FALSE)
-  }
-
-  injection_times <- read.csv(injection_time_cache, check.names = FALSE) %>%
-    filter(is.finite(Injection_Time_ms), Injection_Time_ms > 0) %>%
-    mutate(
-      Instrument = factor(Instrument, levels = c("Ascend", "Chromium")),
-      Frag_Mode = factor(Frag_Mode, levels = c("HCD", "reCID"))
-    )
-
-  injection_plot <- ggplot() +
-    geom_histogram(
-      data = filter(injection_times, Instrument == "Chromium"),
-      aes(
-        x = Injection_Time_ms,
-        y = after_stat(ifelse(count > 0, count, NA_real_)),
-        fill = Instrument,
-        color = Instrument
-      ),
-      binwidth = 1,
-      position = "identity",
-      alpha = 0.3,
-      linewidth = 0.25,
-      boundary = 0,
-      na.rm = TRUE
-    ) +
-    geom_histogram(
-      data = filter(injection_times, Instrument == "Ascend"),
-      aes(
-        x = Injection_Time_ms,
-        y = after_stat(ifelse(count > 0, count, NA_real_)),
-        fill = Instrument,
-        color = Instrument
-      ),
-      binwidth = 1,
-      position = "identity",
-      alpha = 0.3,
-      linewidth = 0.25,
-      boundary = 0,
-      na.rm = TRUE
-    ) +
-    facet_wrap(~Frag_Mode, ncol = 1) +
-    coord_cartesian(xlim = c(0, 55)) +
-    scale_x_continuous(breaks = seq(0, 55, by = 10)) +
-    scale_y_log10(
-      breaks = 10^(0:6),
-      labels = trans_format("log10", math_format(10^.x)),
-      expand = expansion(mult = c(0, 0.05))
-    ) +
-    scale_fill_manual(values = instrument_palette, breaks = c("Ascend", "Chromium"), labels = instrument_display_labels) +
-    scale_color_manual(values = instrument_palette, breaks = c("Ascend", "Chromium"), labels = instrument_display_labels) +
-    labs(title = NULL, x = "Injection time (ms)", y = "MS2 spectra count") +
-    supplement_theme
-
   pap_values <- make_points_across_peak_values()
   pap_summary <- pap_values %>%
     group_by(Frag_Mode) %>%
@@ -857,14 +800,9 @@ make_acquisition_control_supplement <- function() {
     guides(fill = "none") +
     theme(strip.background = element_blank(), legend.position = "bottom")
 
-  combined_plot <- apex_plot + pap_plot + injection_plot +
+  combined_plot <- apex_plot + pap_plot +
     plot_layout(
-      design = "
-AB
-CC
-",
       widths = c(1.03, 0.97),
-      heights = c(1, 1),
       guides = "keep"
     ) +
     plot_annotation(tag_levels = "A") &
@@ -874,18 +812,18 @@ CC
     )
 
   ggsave(
-    file.path(png_dir, "Figure_S11_ms2_acquisition_metrics.png"),
+    file.path(png_dir, "Figure_S9_ms2_acquisition_metrics.png"),
     combined_plot,
     width = 9.6,
-    height = 7.2,
+    height = 3.8,
     dpi = 300,
     bg = "white"
   )
   ggsave(
-    file.path(pdf_dir, "Figure_S11_ms2_acquisition_metrics.pdf"),
+    file.path(pdf_dir, "Figure_S9_ms2_acquisition_metrics.pdf"),
     combined_plot,
     width = 9.6,
-    height = 7.2,
+    height = 3.8,
     bg = "white"
   )
 
