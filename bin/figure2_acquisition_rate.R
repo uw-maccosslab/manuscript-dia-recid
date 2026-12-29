@@ -52,6 +52,9 @@ instrument_labels <- c(
   "Chromium" = "Apex"
 )
 
+# reCID activation time used for all acquisition-rate figures (see Methods)
+recid_activation_ms <- 5
+
 resolution_levels <- c("3,250", "5,400", "7,500", "15,000", "30,000")
 
 read_acquisition_data <- function(path) {
@@ -102,7 +105,7 @@ theme_acquisition <- function(base_size = 15) {
 build_15k_rate_plot <- function(df) {
   df_15k <- df %>%
     filter(fragMode %in% c("HCD", "reCID")) %>%
-    filter(fragMode == "HCD" | activation_ms == 5) %>%
+    filter(fragMode == "HCD" | activation_ms == recid_activation_ms) %>%
     filter(resolution == 15000) %>%
     mutate(
       instrument_color = as.character(instrument),
@@ -154,7 +157,7 @@ build_15k_rate_plot <- function(df) {
 build_injection_gain_plot <- function(df, target_rate_hz = 19) {
   source_df <- df %>%
     filter(fragMode %in% c("HCD", "reCID")) %>%
-    filter(fragMode == "HCD" | activation_ms == 5) %>%
+    filter(fragMode == "HCD" | activation_ms == recid_activation_ms) %>%
     filter(resolution == 15000) %>%
     mutate(
       instrument = factor(instrument, levels = c("Ascend", "Chromium")),
@@ -300,24 +303,8 @@ build_resolving_power_plot <- function(df) {
       resolution_draw_order = factor(resolution_label, levels = resolution_levels)
     )
 
-  best_recid_activation <- df_lines %>%
-    filter(frag_label == "reCID") %>%
-    group_by(instrument, resolution, resolution_label, activation_ms) %>%
-    summarise(mean_rate_hz = mean(averageMS2RateHz, na.rm = TRUE), .groups = "drop") %>%
-    group_by(instrument, resolution, resolution_label) %>%
-    slice_max(mean_rate_hz, n = 1, with_ties = FALSE) %>%
-    ungroup() %>%
-    select(instrument, resolution, resolution_label, activation_ms)
-
-  plot_df <- bind_rows(
-    df_lines %>% filter(frag_label == "HCD"),
-    df_lines %>%
-      filter(frag_label == "reCID") %>%
-      inner_join(
-        best_recid_activation,
-        by = c("instrument", "resolution", "resolution_label", "activation_ms")
-      )
-  ) %>%
+  plot_df <- df_lines %>%
+    filter(frag_label == "HCD" | activation_ms == recid_activation_ms) %>%
     arrange(instrument, frag_label, resolution_draw_order, injection_ms) %>%
     mutate(
       instrument_label = factor(
