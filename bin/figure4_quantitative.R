@@ -46,11 +46,6 @@ fragment_palette <- c(
   "reCID" = "#A94F45"
 )
 
-instrument_palette <- c(
-  "Ascend" = "#4E9275",
-  "Chromium" = "#7A6AAE"
-)
-
 instrument_display_labels <- c(
   "Ascend" = "Ascend",
   "Chromium" = "Apex"
@@ -78,11 +73,6 @@ figure_theme <- theme_bw(base_size = 12) +
     plot.background = element_rect(fill = "white", color = NA),
     legend.title = element_blank()
   )
-
-figure4_tag_theme <- theme(
-  plot.tag = element_text(size = 17, face = "bold"),
-  plot.tag.position = c(0, 1)
-)
 
 figure4_text_theme <- theme(
   axis.title = element_text(size = 13, face = "bold"),
@@ -585,13 +575,6 @@ make_figure4 <- function() {
     ) %>%
     ungroup() %>%
     filter(mean_L2R >= Plot_Lower, mean_L2R <= Plot_Upper)
-
-  expected_lines <- tibble(
-    Condition = factor(c("1%", "5%", "10%", "30%", "50%", "70%"), levels = c("1%", "5%", "10%", "30%", "50%", "70%")),
-    Expected_Log2_Ratio = log2(c(1, 5, 10, 30, 50, 70) / 100),
-    Expected_Log2_Ratio_Min = Expected_Log2_Ratio,
-    Expected_Log2_Ratio_Max = Expected_Log2_Ratio
-  )
 
   make_mmcc_panel <- function(frag_mode, title_text, plot_color, plot_data = mmcc_values) {
     single_data <- plot_data %>% filter(Frag_Mode == frag_mode)

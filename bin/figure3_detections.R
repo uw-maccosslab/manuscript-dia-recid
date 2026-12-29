@@ -163,26 +163,6 @@ detection_axis_step <- function(limits) {
   }
 }
 
-detection_axis_limits <- function(limits, precursor_lower = NULL) {
-  step <- detection_axis_step(limits)
-  lower <- if (step == 10000) {
-    if (is.null(precursor_lower)) {
-      floor(min(limits, na.rm = TRUE) / step) * step
-    } else {
-      precursor_lower
-    }
-  } else {
-    floor(min(limits, na.rm = TRUE) / step) * step
-  }
-  upper <- ceiling(max(limits, na.rm = TRUE) / step) * step
-  c(lower, upper)
-}
-
-detection_axis_breaks <- function(limits) {
-  axis_limits <- detection_axis_limits(limits)
-  seq(axis_limits[1], axis_limits[2], by = detection_axis_step(axis_limits))
-}
-
 make_detection_bar_plot <- function(
   long_data,
   summary_data,
@@ -195,7 +175,6 @@ make_detection_bar_plot <- function(
   divider_x = NULL,
   legend_rows = 1,
   improvement = NULL,
-  x_improvement = NULL,
   tag_panels = FALSE,
   y_lower_overrides = NULL,
   y_upper_overrides = NULL
@@ -280,19 +259,11 @@ make_detection_bar_plot <- function(
           From_Top = From_Mean + .data[[paste0("SD_Count__", from_label)]],
           To_Top = To_Mean + .data[[paste0("SD_Count__", to_label)]],
           Percent_Change = 100 * (To_Mean - From_Mean) / From_Mean,
-          Label = if (isTRUE(improvement$label_winner)) {
-            if_else(
-              To_Mean >= From_Mean,
-              paste0(to_label, " +", sprintf("%.1f%%", 100 * (To_Mean - From_Mean) / From_Mean)),
-              paste0(from_label, " +", sprintf("%.1f%%", 100 * (From_Mean - To_Mean) / To_Mean))
-            )
-          } else {
-            if_else(
-              Percent_Change >= 0,
-              paste0("+", sprintf("%.1f%%", Percent_Change)),
-              sprintf("%.1f%%", Percent_Change)
-            )
-          },
+          Label = if_else(
+            Percent_Change >= 0,
+            paste0("+", sprintf("%.1f%%", Percent_Change)),
+            sprintf("%.1f%%", Percent_Change)
+          ),
           X_Start = X_Num - dodge_width / 4,
           X_End = X_Num + dodge_width / 4,
           Y = pmax(From_Top, To_Top) + y_offset,
@@ -300,60 +271,6 @@ make_detection_bar_plot <- function(
           Label_Y = Y + y_offset * 0.65
         )
     }
-    panel_x_improvement <- NULL
-    if (!is.null(x_improvement)) {
-      from_label <- x_improvement$from
-      to_label <- x_improvement$to
-      group_var <- x_improvement$group_var
-      fill_levels_for_offsets <- levels(droplevels(panel_summary[[fill_var]]))
-      fill_offsets <- seq(
-        -dodge_width / 2 + dodge_width / (2 * length(fill_levels_for_offsets)),
-        dodge_width / 2 - dodge_width / (2 * length(fill_levels_for_offsets)),
-        length.out = length(fill_levels_for_offsets)
-      )
-      names(fill_offsets) <- fill_levels_for_offsets
-      panel_range <- max(panel_summary$Mean_Count + panel_summary$SD_Count, na.rm = TRUE) - panel_lower
-      y_offset <- if (metric_name == "Precursors detected") {
-        max(panel_range * 0.05, 1300)
-      } else {
-        max(panel_range * 0.08, 90)
-      }
-
-      panel_x_improvement <- panel_summary %>%
-        mutate(
-          Compare_X = as.character(.data[[x_var]]),
-          Compare_Group = as.character(.data[[group_var]]),
-          X_Num = as.numeric(.data[[x_var]]) + unname(fill_offsets[as.character(.data[[fill_var]])])
-        ) %>%
-        filter(Compare_X %in% c(from_label, to_label)) %>%
-        select(Compare_Group, Compare_X, X_Num, Mean_Count, SD_Count) %>%
-        tidyr::pivot_wider(
-          names_from = Compare_X,
-          values_from = c(X_Num, Mean_Count, SD_Count),
-          names_sep = "__"
-        ) %>%
-        mutate(
-          From_Mean = .data[[paste0("Mean_Count__", from_label)]],
-          To_Mean = .data[[paste0("Mean_Count__", to_label)]],
-          From_Top = From_Mean + .data[[paste0("SD_Count__", from_label)]],
-          To_Top = To_Mean + .data[[paste0("SD_Count__", to_label)]],
-          Winner = if_else(To_Mean >= From_Mean, to_label, from_label),
-          Percent_Change = if_else(
-            To_Mean >= From_Mean,
-            100 * (To_Mean - From_Mean) / From_Mean,
-            100 * (From_Mean - To_Mean) / To_Mean
-          ),
-          Label = paste0(Winner, " +", sprintf("%.1f%%", Percent_Change)),
-          Group_Order = match(Compare_Group, fill_levels_for_offsets),
-          X_Start = pmin(.data[[paste0("X_Num__", from_label)]], .data[[paste0("X_Num__", to_label)]]),
-          X_End = pmax(.data[[paste0("X_Num__", from_label)]], .data[[paste0("X_Num__", to_label)]]),
-          X_Label = (X_Start + X_End) / 2,
-          Y = pmax(From_Top, To_Top) + y_offset + (Group_Order - 1) * y_offset * 1.45,
-          Tick_Lower = Y - y_offset * 0.18,
-          Label_Y = Y + y_offset * 0.65
-        )
-    }
-
     p <- ggplot(
       panel_summary,
       aes(x = .data[[x_var]], y = Mean_Count, fill = .data[[fill_var]])
@@ -447,40 +364,6 @@ make_detection_bar_plot <- function(
           aes(x = X_Num, y = Label_Y, label = Label),
           inherit.aes = FALSE,
           size = 3.4,
-          fontface = "bold",
-          color = "grey20"
-        )
-    }
-
-    if (!is.null(panel_x_improvement) && nrow(panel_x_improvement) > 0) {
-      p <- p +
-        geom_segment(
-          data = panel_x_improvement,
-          aes(x = X_Start, xend = X_End, y = Y, yend = Y),
-          inherit.aes = FALSE,
-          linetype = "dashed",
-          linewidth = 0.35,
-          color = "grey25"
-        ) +
-        geom_segment(
-          data = panel_x_improvement,
-          aes(x = X_Start, xend = X_Start, y = Tick_Lower, yend = Y),
-          inherit.aes = FALSE,
-          linewidth = 0.35,
-          color = "grey25"
-        ) +
-        geom_segment(
-          data = panel_x_improvement,
-          aes(x = X_End, xend = X_End, y = Tick_Lower, yend = Y),
-          inherit.aes = FALSE,
-          linewidth = 0.35,
-          color = "grey25"
-        ) +
-        geom_text(
-          data = panel_x_improvement,
-          aes(x = X_Label, y = Label_Y, label = Label),
-          inherit.aes = FALSE,
-          size = 3.6,
           fontface = "bold",
           color = "grey20"
         )
@@ -809,15 +692,6 @@ avp_protein_panel <- make_avp_carafe_count_panel(
   "Proteins detected",
   5500
 )
-
-avp_counts_plot <- (avp_precursor_panel | avp_protein_panel) +
-  plot_layout(guides = "collect") +
-  plot_annotation(tag_levels = "A") &
-  theme(
-    plot.tag = element_text(face = "bold", size = 15),
-    plot.tag.position = c(0.01, 0.99),
-    legend.position = "bottom"
-  )
 
 ce_files <- tribble(
   ~filename, ~Frag_Mode, ~Library, ~AT_ms,
@@ -1351,18 +1225,6 @@ build_prototype_rank <- function(feature_type = c("peptide", "protein")) {
 peptide_rank <- build_prototype_rank("peptide")
 protein_rank <- build_prototype_rank("protein")
 
-rank_counts <- function(rank_data) {
-  rank_data %>%
-    group_by(Frag_Mode) %>%
-    summarize(
-      Prototype_Only_N = sum(Prototype_Only, na.rm = TRUE),
-      .groups = "drop"
-    )
-}
-
-peptide_rank_counts <- rank_counts(peptide_rank)
-protein_rank_counts <- rank_counts(protein_rank)
-
 rank_theme <- theme_bw(base_size = 12) +
   theme(
     panel.grid.major.x = element_blank(),
@@ -1381,7 +1243,6 @@ rank_theme <- theme_bw(base_size = 12) +
 
 make_rank_panel <- function(
   rank_data,
-  counts_data,
   frag_mode,
   feature_label,
   panel_tag = NULL,
@@ -1447,11 +1308,10 @@ make_rank_panel <- function(
     )
 }
 
-make_rank_side_by_side <- function(rank_data, counts_data, feature_label, panel_tag) {
+make_rank_side_by_side <- function(rank_data, feature_label, panel_tag) {
   rank_panels <- wrap_plots(
     make_rank_panel(
       rank_data,
-      counts_data,
       "HCD",
       feature_label,
       panel_tag = panel_tag,
@@ -1460,7 +1320,6 @@ make_rank_side_by_side <- function(rank_data, counts_data, feature_label, panel_
     ),
     make_rank_panel(
       rank_data,
-      counts_data,
       "reCID",
       feature_label,
       panel_tag = NULL,
@@ -1503,8 +1362,8 @@ make_rank_side_by_side <- function(rank_data, counts_data, feature_label, panel_
   }
 }
 
-peptide_rank_side_plot <- make_rank_side_by_side(peptide_rank, peptide_rank_counts, "Peptide", "A")
-protein_rank_side_plot <- make_rank_side_by_side(protein_rank, protein_rank_counts, "Protein", "B")
+peptide_rank_side_plot <- make_rank_side_by_side(peptide_rank, "Peptide", "A")
+protein_rank_side_plot <- make_rank_side_by_side(protein_rank, "Protein", "B")
 
 if (exists("precursor_upset") && exists("protein_upset")) {
   detection_overlap_plot <- wrap_plots(

@@ -15,7 +15,6 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
-initial_dir <- getwd()
 script_args <- commandArgs(trailingOnly = FALSE)
 script_file <- sub("^--file=", "", script_args[grepl("^--file=", script_args)])
 script_dir <- if (length(script_file) > 0) dirname(normalizePath(script_file[1])) else getwd()

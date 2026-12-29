@@ -4,7 +4,6 @@ suppressPackageStartupMessages({
   library(patchwork)
   library(readr)
   library(scales)
-  library(tidyr)
 })
 
 script_path <- tryCatch(normalizePath(sys.frame(1)$ofile, mustWork = TRUE), error = function(e) NA_character_)
@@ -18,11 +17,9 @@ data_root_env <- Sys.getenv("CHROMIUM_DATA_ROOT", unset = NA_character_)
 data_root <- if (!is.na(data_root_env)) normalizePath(data_root_env, mustWork = TRUE) else normalizePath(file.path(script_dir, ".."), mustWork = TRUE)
 data_dir <- file.path(data_root, "data", "AcquisitionRate", "03_analysis")
 quantitative_data_dir <- file.path(data_root, "data", "Quantitative")
-derived_dir <- file.path(data_root, "data", "derived", "acquisition_rate")
 figures_dir <- file.path(data_root, "figures")
 png_dir <- file.path(figures_dir, "png")
 pdf_dir <- file.path(figures_dir, "pdf")
-dir.create(derived_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(png_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
@@ -75,15 +72,6 @@ read_acquisition_data <- function(path) {
       )
     ) %>%
     arrange(instrument, fragMode, resolution, activation_ms, injection_ms)
-}
-
-interp_y_at_x <- function(x, y, xout) {
-  ok <- is.finite(x) & is.finite(y)
-  x <- x[ok]
-  y <- y[ok]
-  if (length(x) < 2 || xout < min(x) || xout > max(x)) return(NA_real_)
-  ord <- order(x)
-  approx(x[ord], y[ord], xout = xout, ties = "ordered")$y
 }
 
 theme_acquisition <- function(base_size = 15) {
@@ -151,76 +139,6 @@ build_15k_rate_plot <- function(df) {
       legend.text = element_text(size = 10.5),
       legend.key.width = unit(0.9, "cm"),
       legend.key.height = unit(0.35, "cm")
-    )
-}
-
-build_injection_gain_plot <- function(df, target_rate_hz = 19) {
-  source_df <- df %>%
-    filter(fragMode %in% c("HCD", "reCID")) %>%
-    filter(fragMode == "HCD" | activation_ms == recid_activation_ms) %>%
-    filter(resolution == 15000) %>%
-    mutate(
-      instrument = factor(instrument, levels = c("Ascend", "Chromium")),
-      fragMode = factor(fragMode, levels = c("HCD", "reCID"))
-    )
-
-  gain_df <- source_df %>%
-    group_by(fragMode) %>%
-    group_modify(~ {
-      ascend_df <- .x %>% filter(instrument == "Ascend")
-      chromium_df <- .x %>% filter(instrument == "Chromium")
-      ascend_inj <- interp_y_at_x(
-        ascend_df$averageMS2RateHz,
-        ascend_df$injection_ms,
-        target_rate_hz
-      )
-      chromium_inj <- interp_y_at_x(
-        chromium_df$averageMS2RateHz,
-        chromium_df$injection_ms,
-        target_rate_hz
-      )
-      tibble(
-        target_rate_hz = target_rate_hz,
-        chromium_inj_ms = chromium_inj,
-        ascend_inj_ms = ascend_inj,
-        gain_ms = chromium_inj - ascend_inj
-      )
-    }) %>%
-    ungroup() %>%
-    filter(is.finite(gain_ms))
-
-  write_csv(gain_df, file.path(derived_dir, "Figure_2_acquisition_rate_values.csv"))
-
-  ggplot(gain_df, aes(x = fragMode, y = gain_ms, fill = fragMode)) +
-    geom_col(width = 0.55, color = "black", linewidth = 0.3, alpha = 0.85) +
-    geom_text(
-      aes(label = sprintf("%.1f ms", gain_ms)),
-      vjust = -0.4,
-      size = 5,
-      fontface = "bold"
-    ) +
-    geom_hline(yintercept = 0, linewidth = 0.4, color = "grey40") +
-    annotate(
-      "text",
-      x = -Inf,
-      y = Inf,
-      label = "@ 19 Hz",
-      hjust = -0.15,
-      vjust = 1.5,
-      size = 5.5,
-      fontface = "italic",
-      color = "grey30"
-    ) +
-    scale_fill_manual(values = fragment_palette, guide = "none") +
-    scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
-    labs(
-      x = "Fragmentation mode",
-      y = "Injection-time gain (ms)\nApex - Ascend"
-    ) +
-    theme_acquisition(base_size = 15) +
-    theme(
-      panel.grid.major.x = element_blank(),
-      panel.grid.major.y = element_line(color = "grey90", linewidth = 0.3)
     )
 }
 

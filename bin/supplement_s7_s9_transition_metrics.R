@@ -213,13 +213,6 @@ transition_b_plot <- make_transition_count_panel(
   x_label = "Number of transitions"
 )
 
-transition_count_plot <- transition_y_plot + transition_b_plot +
-  plot_layout(nrow = 1, guides = "collect") &
-  theme(
-    legend.position = "bottom",
-    plot.margin = margin(t = 8, r = 4, b = 4, l = 4)
-  )
-
 fragment_y_plot <- make_fragment_mz_density_panel(
   fragment_mz_values,
   "y-ions",
@@ -234,13 +227,6 @@ fragment_b_plot <- make_fragment_mz_density_panel(
   title = "b-ions",
   x_label = "Fragment m/z"
 )
-
-fragment_mz_plot <- fragment_y_plot + fragment_b_plot +
-  plot_layout(nrow = 1, guides = "collect") &
-  theme(
-    legend.position = "bottom",
-    plot.margin = margin(t = 8, r = 4, b = 4, l = 4)
-  )
 
 transition_fragment_plot <- (
   (transition_y_plot | transition_b_plot) /

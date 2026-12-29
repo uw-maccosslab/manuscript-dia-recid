@@ -8,7 +8,6 @@
 suppressPackageStartupMessages({
   library(ggplot2)
   library(grid)
-  library(scales)
 })
 
 script_path <- tryCatch(
@@ -39,7 +38,6 @@ recid_color <- "#A94F45"
 ascend_color <- "#4E9275"
 grey_dark <- "#333333"
 grey_mid <- "#8E8E8E"
-grey_light <- "#F2F3F5"
 grey_line <- "#C9CDD2"
 
 arrow_spec <- arrow(length = unit(0.22, "cm"), type = "closed")
