@@ -1040,7 +1040,7 @@ figure3_plot <- (
 ) +
   plot_layout(heights = c(1, 1))
 
-save_plot_pair(figure3_plot, "Figure_3_carafe_library_detections", width = 10.4, height = 8.8)
+save_plot_pair(figure3_plot, "Figure_3", width = 10.4, height = 8.8)
 save_plot_pair(ce_plot, "Figure_S2_ce_optimization_detections", width = 7.6, height = 4.4)
 save_plot_pair(staggered_plot, "Figure_S5_staggered_dia_detections", width = 7.2, height = 4.4)
 

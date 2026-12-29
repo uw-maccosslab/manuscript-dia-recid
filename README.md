@@ -17,7 +17,7 @@ The generated outputs follow the current manuscript figure order:
 
 - `TOC_graphic`
 - `Figure_2_acquisition_rate_injection_time`
-- `Figure_3_carafe_library_detections`
+- `Figure_3`
 - `Figure_4_transition_fragment_metrics`
 - `Figure_5_quantitative_comparison`
 - `Figure_6_nci7_protein_method_comparison`
