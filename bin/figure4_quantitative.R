@@ -3,7 +3,7 @@
 # Quantitative figure generation.
 # Outputs:
 #   data/figures/Figure_5_quantitative_comparison.{png,pdf}
-#   data/figures/Figure_S9_ms2_acquisition_metrics.{png,pdf}
+#   data/figures/Figure_S8_ms2_acquisition_metrics.{png,pdf}
 
 suppressPackageStartupMessages({
   library(dplyr)
@@ -812,7 +812,7 @@ make_acquisition_control_supplement <- function() {
     )
 
   ggsave(
-    file.path(png_dir, "Figure_S9_ms2_acquisition_metrics.png"),
+    file.path(png_dir, "Figure_S8_ms2_acquisition_metrics.png"),
     combined_plot,
     width = 9.6,
     height = 3.8,
@@ -820,7 +820,7 @@ make_acquisition_control_supplement <- function() {
     bg = "white"
   )
   ggsave(
-    file.path(pdf_dir, "Figure_S9_ms2_acquisition_metrics.pdf"),
+    file.path(pdf_dir, "Figure_S8_ms2_acquisition_metrics.pdf"),
     combined_plot,
     width = 9.6,
     height = 3.8,

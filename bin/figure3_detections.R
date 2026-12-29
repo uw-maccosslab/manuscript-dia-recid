@@ -819,19 +819,6 @@ avp_counts_plot <- (avp_precursor_panel | avp_protein_panel) +
     legend.position = "bottom"
   )
 
-avp_plot <- (
-  avp_precursor_panel |
-    avp_protein_panel |
-    avp_gain_plot
-) +
-  plot_layout(widths = c(1, 1, 0.78), guides = "collect") +
-  plot_annotation(tag_levels = "A") &
-  theme(
-    plot.tag = element_text(face = "bold", size = 15),
-    plot.tag.position = c(0.01, 0.99),
-    legend.position = "bottom"
-  )
-
 ce_files <- tribble(
   ~filename, ~Frag_Mode, ~Library, ~AT_ms,
   "report-CE-HCD.stats.tsv", "HCD", "Carafe", NA_real_,
@@ -1032,10 +1019,30 @@ write.csv(
   row.names = FALSE
 )
 
-save_plot_pair(carafe_library_plot, "Figure_3_carafe_library_detections", width = 8.4, height = 4.4)
-save_plot_pair(avp_plot, "Figure_S3_prototype_detection_improvement", width = 10.4, height = 4.4)
+# Manuscript Figure 3: library comparison (A-B) above the Carafe-only
+# Ascend vs Apex comparison (C-E).
+figure3_instrument_row <- (
+  avp_precursor_panel |
+    avp_protein_panel |
+    avp_gain_plot
+) +
+  plot_layout(widths = c(1, 1, 0.78), guides = "collect") +
+  plot_annotation(tag_levels = list(c("C", "D", "E"))) &
+  theme(
+    plot.tag = element_text(face = "bold", size = 15),
+    plot.tag.position = c(0.01, 0.99),
+    legend.position = "none"
+  )
+
+figure3_plot <- (
+  wrap_elements(full = carafe_library_plot) /
+    wrap_elements(full = figure3_instrument_row)
+) +
+  plot_layout(heights = c(1, 1))
+
+save_plot_pair(figure3_plot, "Figure_3_carafe_library_detections", width = 10.4, height = 8.8)
 save_plot_pair(ce_plot, "Figure_S2_ce_optimization_detections", width = 7.6, height = 4.4)
-save_plot_pair(staggered_plot, "Figure_S6_staggered_dia_detections", width = 7.2, height = 4.4)
+save_plot_pair(staggered_plot, "Figure_S5_staggered_dia_detections", width = 7.2, height = 4.4)
 
 upset_set_table <- tribble(
   ~Set, ~Safe_Set, ~File,
@@ -1509,7 +1516,7 @@ if (exists("precursor_upset") && exists("protein_upset")) {
     theme(plot.background = element_rect(fill = "white", color = NA))
 
   ggsave(
-    file.path(png_dir, "Figure_S4_detection_overlap.png"),
+    file.path(png_dir, "Figure_S3_detection_overlap.png"),
     detection_overlap_plot,
     width = 10,
     height = 4.1,
@@ -1518,7 +1525,7 @@ if (exists("precursor_upset") && exists("protein_upset")) {
   )
 
   ggsave(
-    file.path(pdf_dir, "Figure_S4_detection_overlap.pdf"),
+    file.path(pdf_dir, "Figure_S3_detection_overlap.pdf"),
     detection_overlap_plot,
     width = 10,
     height = 4.1,
@@ -1534,7 +1541,7 @@ if (exists("precursor_upset") && exists("protein_upset")) {
     theme(plot.background = element_rect(fill = "white", color = NA))
 
   ggsave(
-    file.path(png_dir, "Figure_S5_prototype_rank_abundance.png"),
+    file.path(png_dir, "Figure_S4_prototype_rank_abundance.png"),
     detection_rank_plot,
     width = 8.5,
     height = 7.2,
@@ -1543,7 +1550,7 @@ if (exists("precursor_upset") && exists("protein_upset")) {
   )
 
   ggsave(
-    file.path(pdf_dir, "Figure_S5_prototype_rank_abundance.pdf"),
+    file.path(pdf_dir, "Figure_S4_prototype_rank_abundance.pdf"),
     detection_rank_plot,
     width = 8.5,
     height = 7.2,

@@ -301,7 +301,7 @@ centroid_plot <- ggplot(centroid_counts, aes(x = Instrument, y = Centroids_Per_S
   centroid_theme
 
 ggsave(
-  file.path(png_dir, "Figure_S7_ms2_centroids_per_spectrum.png"),
+  file.path(png_dir, "Figure_S6_ms2_centroids_per_spectrum.png"),
   centroid_plot,
   width = 5.6,
   height = 3.5,
@@ -309,7 +309,7 @@ ggsave(
   bg = "white"
 )
 ggsave(
-  file.path(pdf_dir, "Figure_S7_ms2_centroids_per_spectrum.pdf"),
+  file.path(pdf_dir, "Figure_S6_ms2_centroids_per_spectrum.pdf"),
   centroid_plot,
   width = 5.6,
   height = 3.5,

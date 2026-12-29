@@ -15,6 +15,7 @@ Rscript --vanilla -e 'rmarkdown::render("bin/generate_all_figures.Rmd", output_f
 
 The generated outputs follow the current manuscript figure order:
 
+- `TOC_graphic`
 - `Figure_2_acquisition_rate_injection_time`
 - `Figure_3_carafe_library_detections`
 - `Figure_4_transition_fragment_metrics`
@@ -22,13 +23,12 @@ The generated outputs follow the current manuscript figure order:
 - `Figure_6_nci7_protein_method_comparison`
 - `Figure_S1_acquisition_rate_resolving_power`
 - `Figure_S2_ce_optimization_detections`
-- `Figure_S3_prototype_detection_improvement`
-- `Figure_S4_detection_overlap`
-- `Figure_S5_prototype_rank_abundance`
-- `Figure_S6_staggered_dia_detections`
-- `Figure_S7_ms2_centroids_per_spectrum`
-- `Figure_S8_ot_calibration_linear_regression`
-- `Figure_S9_ms2_acquisition_metrics`
+- `Figure_S3_detection_overlap`
+- `Figure_S4_prototype_rank_abundance`
+- `Figure_S5_staggered_dia_detections`
+- `Figure_S6_ms2_centroids_per_spectrum`
+- `Figure_S7_ot_calibration_linear_regression`
+- `Figure_S8_ms2_acquisition_metrics`
 
 Figure 1 is a schematic in the manuscript draft and is not currently generated
 from an R script in this data folder.
