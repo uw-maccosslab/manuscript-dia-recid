@@ -17,9 +17,11 @@ data_root_env <- Sys.getenv("CHROMIUM_DATA_ROOT", unset = NA_character_)
 data_root <- if (!is.na(data_root_env)) normalizePath(data_root_env, mustWork = TRUE) else normalizePath(file.path(script_dir, ".."), mustWork = TRUE)
 data_dir <- file.path(data_root, "data", "AcquisitionRate", "03_analysis")
 quantitative_data_dir <- file.path(data_root, "data", "Quantitative")
+derived_dir <- file.path(data_root, "data", "derived", "acquisition_rate")
 figures_dir <- file.path(data_root, "figures")
 png_dir <- file.path(figures_dir, "png")
 pdf_dir <- file.path(figures_dir, "pdf")
+dir.create(derived_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(png_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(pdf_dir, recursive = TRUE, showWarnings = FALSE)
@@ -72,6 +74,15 @@ read_acquisition_data <- function(path) {
       )
     ) %>%
     arrange(instrument, fragMode, resolution, activation_ms, injection_ms)
+}
+
+interp_y_at_x <- function(x, y, xout) {
+  ok <- is.finite(x) & is.finite(y)
+  x <- x[ok]
+  y <- y[ok]
+  if (length(x) < 2 || xout < min(x) || xout > max(x)) return(NA_real_)
+  ord <- order(x)
+  approx(x[ord], y[ord], xout = xout, ties = "ordered")$y
 }
 
 theme_acquisition <- function(base_size = 15) {
@@ -140,6 +151,32 @@ build_15k_rate_plot <- function(df) {
       legend.key.width = unit(0.9, "cm"),
       legend.key.height = unit(0.35, "cm")
     )
+}
+
+# Longest injection time that sustains the target acquisition rate at 15,000
+# resolving power, interpolated from the measured rates. These are the 19 Hz
+# injection times quoted in the manuscript text.
+calculate_injection_time_at_rate <- function(df, target_rate_hz = 19) {
+  df %>%
+    filter(fragMode %in% c("HCD", "reCID")) %>%
+    filter(fragMode == "HCD" | activation_ms == recid_activation_ms) %>%
+    filter(resolution == 15000) %>%
+    mutate(fragMode = factor(fragMode, levels = c("HCD", "reCID"))) %>%
+    group_by(fragMode) %>%
+    group_modify(~ {
+      ascend_df <- .x %>% filter(instrument == "Ascend")
+      chromium_df <- .x %>% filter(instrument == "Chromium")
+      ascend_inj <- interp_y_at_x(ascend_df$averageMS2RateHz, ascend_df$injection_ms, target_rate_hz)
+      chromium_inj <- interp_y_at_x(chromium_df$averageMS2RateHz, chromium_df$injection_ms, target_rate_hz)
+      tibble(
+        target_rate_hz = target_rate_hz,
+        chromium_inj_ms = chromium_inj,
+        ascend_inj_ms = ascend_inj,
+        gain_ms = chromium_inj - ascend_inj
+      )
+    }) %>%
+    ungroup() %>%
+    filter(is.finite(gain_ms))
 }
 
 read_injection_time_data <- function() {
@@ -303,6 +340,11 @@ build_resolving_power_plot <- function(df) {
 
 acquisition_df <- read_acquisition_data(input_file)
 injection_time_df <- read_injection_time_data()
+
+write_csv(
+  calculate_injection_time_at_rate(acquisition_df),
+  file.path(derived_dir, "Figure_2_acquisition_rate_values.csv")
+)
 
 rate_15k_plot <- build_15k_rate_plot(acquisition_df)
 injection_time_plot <- build_injection_time_histogram_plot(injection_time_df)
